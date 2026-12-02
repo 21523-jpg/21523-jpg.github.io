@@ -1,10 +1,127 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>My First Website</title>
+  <meta charset="UTF-8">
+  <title>Meteor Dodger</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    canvas {
+      background: #1e293b;
+      border: 3px solid #38bdf8;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    h1 { margin: 0 0 8px 0; font-size: 24px; }
+    p { margin: 0 0 12px 0; color: #94a3b8; font-size: 14px; }
+  </style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <p>This website is live on GitHub Pages.</p>
+  <h1>Meteor Dodger</h1>
+  <p>Use Left / Right Arrow Keys (or A / D) to dodge. Press Space to restart.</p>
+  <canvas id="game" width="400" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    let player, meteors, score, gameOver, keys = {};
+
+    function resetGame() {
+      player = { x: 180, y: 450, w: 40, h: 20, speed: 6 };
+      meteors = [];
+      score = 0;
+      gameOver = false;
+    }
+
+    document.addEventListener("keydown", e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.code === "Space" && gameOver) resetGame();
+    });
+    document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+    function update() {
+      if (gameOver) return;
+
+      if ((keys["arrowleft"] || keys["a"]) && player.x > 0) player.x -= player.speed;
+      if ((keys["arrowright"] || keys["d"]) && player.x + player.w < canvas.width) player.x += player.speed;
+
+      if (Math.random() < 0.05 + score * 0.0005) {
+        meteors.push({
+          x: Math.random() * (canvas.width - 25),
+          y: -25,
+          size: 20 + Math.random() * 15,
+          speed: 3 + Math.random() * 3 + score * 0.02
+        });
+      }
+
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        let m = meteors[i];
+        m.y += m.speed;
+
+        if (
+          player.x < m.x + m.size &&
+          player.x + player.w > m.x &&
+          player.y < m.y + m.size &&
+          player.y + player.h > m.y
+        ) {
+          gameOver = true;
+        }
+
+        if (m.y > canvas.height) {
+          meteors.splice(i, 1);
+          score++;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw player
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      // Draw meteors
+      ctx.fillStyle = "#f43f5e";
+      meteors.forEach(m => ctx.fillRect(m.x, m.y, m.size, m.size));
+
+      // Draw score
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText("Score: " + score, 14, 28);
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width / 2, 220);
+        ctx.font = "16px sans-serif";
+        ctx.fillText("Final Score: " + score, canvas.width / 2, 255);
+        ctx.fillText("Press Space to Play Again", canvas.width / 2, 290);
+        ctx.textAlign = "left";
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    resetGame();
+    loop();
+  </script>
 </body>
 </html>
